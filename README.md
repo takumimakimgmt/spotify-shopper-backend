@@ -2,6 +2,8 @@
 
 FastAPI service that reads a public Spotify playlist for Playlist Shopper. The browser compares that playlist with a rekordbox XML locally. This service does not receive the XML on the normal path.
 
+Agent development rules: [AGENTS.md](AGENTS.md). Product rules: [docs/PROJECT_RULES.md](docs/PROJECT_RULES.md).
+
 ## What this service does
 
 - `GET /api/playlist` loads a Spotify playlist with client credentials and returns track metadata.

@@ -36,13 +36,13 @@
 
 ## 6) ドキュメント生成の制限
 - 新しいmdを増やさない（頼まれた時だけ）。
-- 既存mdは重複を作らず、入口（START_HERE）を中心に短く保つ。
+- 製品の入口は README。開発の進め方は `AGENTS.md`。製品ルールの詳細は本書。レビュー依頼は `docs/REVIEW_REQUEST.md`。同じ内容を複数の文書へ複製しない。
 
 ## 7) 仕上げ（Definition of Done）
 - 変更後は必ず：
   - フロント: `pnpm test`、`pnpm exec tsc --noEmit --incremental false`、`pnpm lint`、`pnpm build`
   - バックエンド: `python -m pytest`
-- 完了報告は必ずこの形式：
+- 完了報告の項目は `AGENTS.md` の Completion に従う。次は必ず含める：
   1) 何を変えた（箇条書き）
   2) どのファイル（パス付き）
   3) どう確認した（実行したコマンドをそのまま）
