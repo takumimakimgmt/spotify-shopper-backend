@@ -1,57 +1,22 @@
-# Rekordbox XML Upload Limits (Backend)
+# Rekordbox XML limits
 
-## Current Design Decision
+The shopping page does not upload XML. These are the limits that the code enforces.
 
-**Max Size: 50 MB (Default, Configurable via Environment Variable)**
+## Browser
 
-### Configuration
+- Original file: 50 MiB (`MAX_XML_BYTES` in the frontend).
+- Library entries: 100,000.
+- Playlist tracks per match: 10,000.
+- Matching time budget: 20 seconds. Worker lifetime: 30 seconds.
+- Parsing runs on the main thread before matching moves to the worker. A large file can pause the page.
+- XML text, file paths, and cue points stay on the device.
 
-Set `REKORDBOX_MAX_XML_MB` environment variable to adjust limit:
+## Legacy server upload
 
-```bash
-export REKORDBOX_MAX_XML_MB=75  # Increase to 75 MB
-uvicorn app:app --reload
-```
+- Hard cap: 3 MiB.
+- `REKORDBOX_MAX_XML_MB` is clamped to 1–3. Setting it to 50 or 75 does not raise the cap.
+- `MAX_UPLOAD_SIZE` is also capped at 3 MiB.
+- Parser: `lib/rekordbox/parser.py`. Upload route: `app.py`.
+- Matching rules version on this path: 3. The browser path uses rules version 5.
 
-Default: `50` (MB)
-
-### Rationale
-
-- **Data Point**: 2,226 tracks ≈ 2.39 MB
-  Extrapolation: ~50,000 tracks ≈ ~50 MB (largest personal library)
-- **50 MB Limit Benefits**:
-  - Safe margin for most users (up to ~50,000 tracks)
-  - Avoids memory bloat during XML parsing
-  - Prevents accidental uploads of entire music library
-  - Fast parsing (<500ms for typical libraries)
-
-### Error Handling
-
-When file exceeds limit:
-```
-OverflowError: Rekordbox XML exceeds 50MB limit (55.3MB).
-See docs/REKORDBOX_XML_LIMITS.md for guidance.
-```
-
-**User Action**: Export smaller playlist-level XML from Rekordbox instead of entire library.
-
-### Performance Metrics
-
-| Library Size | Tracks | Parse Time |
-|--------------|--------|------------|
-| 2.4 MB       | ~2,200 | ~150ms     |
-| 10 MB        | ~10,000| ~300ms     |
-| 50 MB        | ~50,000| ~900-1200ms (estimate) |
-
-### Future Scaling
-
-If demand arises for >50k track support:
-1. **Option A**: Raise limit to 100 MB + implement streaming XML parse (iterparse)
-2. **Option B**: Support multi-file uploads (e.g., 5 playlists × 4MB each)
-3. **Option C**: Add chunked processing with progress feedback
-
-### Implementation
-
-See: `lib/rekordbox/parser.py`
-- `MAX_XML_SIZE_BYTES`: Read from `REKORDBOX_MAX_XML_MB` env var
-- Guard: Checks file size before parsing, raises `OverflowError`
+An upload over the cap is rejected before the Spotify fetch.

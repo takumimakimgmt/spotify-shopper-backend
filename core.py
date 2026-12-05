@@ -469,7 +469,7 @@ def fetch_playlist_tracks(url_or_id: str) -> Dict[str, Any]:
                 limit=100,
                 offset=0,
                 market=market,
-                fields="items(track(id,name,artists(name),external_urls.spotify,is_local,external_ids.isrc,album(name))),next,total",
+                fields="items(track(id,name,duration_ms,artists(name),external_urls.spotify,is_local,external_ids.isrc,album(name))),next,total",
             )
             check_deadline()
             source_total = results.get("total")
@@ -539,6 +539,18 @@ def fetch_playlist_tracks(url_or_id: str) -> Dict[str, Any]:
 # =========================
 
 
+def supplied_duration_ms(value: Any) -> int | None:
+    """Keep a provider duration only when Spotify supplied a positive whole number of milliseconds."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    if isinstance(value, float) and not value.is_integer():
+        return None
+    duration = int(value)
+    if duration <= 0:
+        return None
+    return duration
+
+
 def _generate_track_key_primary(isrc: str | None) -> str | None:
     """Generate primary track key based on ISRC (server-determined for state sync)"""
     if isrc and isrc.strip():
@@ -591,6 +603,7 @@ def playlist_result_to_dict(raw: Dict[str, Any]) -> Dict[str, Any]:
           "artist": str,
           "album": str,
           "isrc": str | None,
+          "duration_ms": int | None,
           "spotify_url": str,
           "links": {
             "beatport": str,
@@ -663,6 +676,7 @@ def playlist_result_to_dict(raw: Dict[str, Any]) -> Dict[str, Any]:
         spotify_url = track.get("external_urls", {}).get("spotify", "")
         apple_url = track.get("external_urls", {}).get("apple", "")
         isrc = (track.get("external_ids") or {}).get("isrc")  # ISRC from Spotify
+        duration_ms = supplied_duration_ms(track.get("duration_ms"))
 
         links = build_store_links(title, artist_name, album_name, isrc=isrc)
 
@@ -686,6 +700,7 @@ def playlist_result_to_dict(raw: Dict[str, Any]) -> Dict[str, Any]:
                 "artist": artist_name,
                 "album": album_name,
                 "isrc": isrc,
+                "duration_ms": duration_ms,
                 "spotify_url": spotify_url,
                 "apple_url": apple_url,
                 "links": links,
