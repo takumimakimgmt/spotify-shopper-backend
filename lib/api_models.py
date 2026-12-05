@@ -23,6 +23,8 @@ class TrackModel(BaseModel):
     artist: str
     album: Optional[str] = None
     isrc: Optional[str] = None
+    # Null means the provider omitted a positive duration. Never a guessed length.
+    duration_ms: Optional[int] = None
     spotify_url: Optional[str] = None
     apple_url: Optional[str] = None
     links: Optional[StoreLinksModel] = None
